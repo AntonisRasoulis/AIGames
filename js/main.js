@@ -80,7 +80,7 @@ let race = null; // (what the race was started with: { key, preset, tuned })
 
 // ---- World records and players online (v8.30): shared by everyone who opens this page on claude.ai (its `db` keeps the
 // boards, its `room` counts who's here). Opened any other way, or signed out, they stay hidden and nothing else changes
-const WORLD = { size: 10, nameMax: 9 };
+const WORLD = { size: 10, nameMax: 9, enabled: false }; // (v8.32, owner: "remove the world record for now": switched off, the code kept for later)
 const worldBox = document.getElementById("world-box"), worldButton = document.getElementById("world-button"), worldPanel = document.getElementById("world-panel");
 const worldNameInput = document.getElementById("world-name");
 let worldDb = null, worldMe = null, worldOnline = 0;
@@ -132,7 +132,7 @@ async function submitWorld(key, meters) {
   // (only the real claude.ai page has these; anywhere else, like a GitHub Pages copy, or with a browser extension that
   // adds its own window.claude, anything that doesn't look exactly right keeps the box hidden)
   try {
-  if (!window.claude || typeof window.claude.use !== "function") return;
+  if (!WORLD.enabled || !window.claude || typeof window.claude.use !== "function") return;
   const get = (n) => Promise.resolve().then(() => window.claude.use(n)).catch(() => null);
   let [db, room, user] = await Promise.all(["db", "room", "user"].map(get));
   if (!db || typeof db.doc !== "function" || typeof db.collection !== "function") db = null;

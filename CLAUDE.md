@@ -18,7 +18,7 @@ costs ground to the fire. 1 Player: one big view, race the fire for distance (be
 - Repo: `AntonisRasoulis/AIGames` (renamed from VibeCodingPractice; the local folder may still have the old name). Development branch: `claude/nice-meitner-muga6l`
   (a fresh chat may be given a different branch: use the one you're told).
 - Published as a claude.ai Artifact (a single bundled HTML file):
-  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 203 at the time of writing). Always
+  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 204 at the time of writing). Always
   republish to this same URL (pass it as `url`); never create a new artifact for the game.
 
 ## Style
@@ -67,7 +67,8 @@ Scripts load in this order (all globals, no modules), each with a `?v=` cache-bu
   (Normal / Wild / Easy: v8.12 Easy, `EASY`, no special dangers, fire 0.88x, 0.8 s respawn, no best saved), the **multipliers** (v7.49, `TUNING`: Speed and Jump 1-2x, Fire wall 0.5-1.5x, sliders in the start
   screen's top right, behind a Multipliers button since v7.50, with a mark under each step), biomes **still being made are locked** (v8.10: `DEV_BIOMES` = camp; password "shaw", the owner's, kept as a hash in `DEV_LOCK`; off every time the page opens, unlocked for the visit; presets include them only once unlocked; take a biome out of `DEV_BIOMES` when it's finished), the **Presets** (v8.9: `PRESETS` Standard / Basic / Full set the biomes and reset the multipliers; 1-player bests per preset and mode, `fire-run-best-<preset>[-wild]`, Custom keeps the old key; a race with a multiplier changed saves no best), the **Secret biomes: special / regular** switch (v7.47: a squared-off sliding toggle, gold since v7.48, knob left = special, right = regular; v7.46, `secretRegular`: regular puts the secret biomes left on into
   the rotation like any biome, no sleep mushroom or portal), Sound, Pause, win counters, best distance (all remembered in `localStorage`).
-  **World records and players online** (v8.30; `WORLD`, `submitWorld`, `showWorld`, `initWorld`): the published page declares
+  **World records and players online** (v8.30; **switched off v8.32** by the owner, `WORLD.enabled` false, published with
+  `capabilities: {}`; to bring back, set it true and publish with the db/room/user declaration below; `WORLD`, `submitWorld`, `showWorld`, `initWorld`): the published page declares
   `db` (docs `boards/<preset|custom>[-wild]` = `{ top: [...10] }`, rules read "view", write "interact": the lowest allowed; people shared view-only can see boards but not post), `room` (presence: the online count)
   and `user` (scopes profile: id and a default name). Republishing must keep those capabilities: omit `capabilities` on a
   normal redeploy (that keeps them). Without claude.ai (local file, smoke test, the GitHub Pages copy at
