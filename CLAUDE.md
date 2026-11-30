@@ -18,7 +18,7 @@ costs ground to the fire. 1 Player: one big view, race the fire for distance (be
 - Repo: `AntonisRasoulis/AIGames` (renamed from VibeCodingPractice; the local folder may still have the old name). Development branch: `claude/nice-meitner-muga6l`
   (a fresh chat may be given a different branch: use the one you're told).
 - Published as a claude.ai Artifact (a single bundled HTML file):
-  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 202 at the time of writing). Always
+  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 203 at the time of writing). Always
   republish to this same URL (pass it as `url`); never create a new artifact for the game.
 
 ## Style
@@ -70,7 +70,8 @@ Scripts load in this order (all globals, no modules), each with a `?v=` cache-bu
   **World records and players online** (v8.30; `WORLD`, `submitWorld`, `showWorld`, `initWorld`): the published page declares
   `db` (docs `boards/<preset|custom>[-wild]` = `{ top: [...10] }`, rules read "view", write "interact": the lowest allowed; people shared view-only can see boards but not post), `room` (presence: the online count)
   and `user` (scopes profile: id and a default name). Republishing must keep those capabilities: omit `capabilities` on a
-  normal redeploy (that keeps them). Without claude.ai (local file, smoke test) the box stays hidden.
+  normal redeploy (that keeps them). Without claude.ai (local file, smoke test, the GitHub Pages copy at
+  antonisrasoulis.github.io/AIGames) the box stays hidden: v8.31 checks the namespaces' functions (an extension's window.claude fooled it).
 
 ### Important patterns
 

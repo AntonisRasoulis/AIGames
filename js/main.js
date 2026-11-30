@@ -129,8 +129,15 @@ async function submitWorld(key, meters) {
   } catch (e) { return false; }
 }
 (async function initWorld() {
+  // (only the real claude.ai page has these; anywhere else, like a GitHub Pages copy, or with a browser extension that
+  // adds its own window.claude, anything that doesn't look exactly right keeps the box hidden)
+  try {
   if (!window.claude || typeof window.claude.use !== "function") return;
-  const [db, room, user] = await Promise.all(["db", "room", "user"].map((n) => window.claude.use(n).catch(() => null)));
+  const get = (n) => Promise.resolve().then(() => window.claude.use(n)).catch(() => null);
+  let [db, room, user] = await Promise.all(["db", "room", "user"].map(get));
+  if (!db || typeof db.doc !== "function" || typeof db.collection !== "function") db = null;
+  if (!room || typeof room.presence !== "function" || typeof room.onPeers !== "function") room = null;
+  if (!user || typeof user.id !== "function") user = null;
   if (!db && !room) return;
   worldBox.hidden = false;
   if (user) {
@@ -146,6 +153,7 @@ async function submitWorld(key, meters) {
     db.collection("boards").onSnapshot((snap) => { for (const d of snap.docs) worldBoards[d.id] = (d.data() && d.data().top) || []; showWorld(); }, () => {});
   }
   showWorld();
+  } catch (e) { worldBox.hidden = true; worldDb = null; } // (something unexpected: hide it all, the game's unaffected)
 })();
 
 document.getElementById("year").textContent = new Date().getFullYear();
