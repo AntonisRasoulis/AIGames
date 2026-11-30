@@ -78,6 +78,76 @@ function loadBest() { best = readBest(bestKey()); }
 loadBest();
 let race = null; // (what the race was started with: { key, preset, tuned })
 
+// ---- World records and players online (v8.30): shared by everyone who opens this page on claude.ai (its `db` keeps the
+// boards, its `room` counts who's here). Opened any other way, or signed out, they stay hidden and nothing else changes
+const WORLD = { size: 10, nameMax: 9 };
+const worldBox = document.getElementById("world-box"), worldButton = document.getElementById("world-button"), worldPanel = document.getElementById("world-panel");
+const worldNameInput = document.getElementById("world-name");
+let worldDb = null, worldMe = null, worldOnline = 0;
+const worldBoards = {}; // board key -> [{ name, m, id, at }]
+const boardKey = (preset = currentPreset(), w = wild) => (preset || "custom") + (w ? "-wild" : "");
+const boardLabel = (preset, w) => [preset ? PRESETS[preset].name : "Custom", w ? "Wild" : ""].filter(Boolean).join(", ");
+const worldTop = (k = boardKey()) => worldBoards[k] || [];
+function worldName() { return (worldNameInput.value || "").trim().slice(0, WORLD.nameMax) || "Runner"; }
+function showWorld() {
+  if (worldBox.hidden) return;
+  const k = boardKey(), top = worldTop(k);
+  worldButton.firstChild.textContent = `World records${worldOnline ? ` · ${worldOnline} online` : ""} `;
+  document.getElementById("world-online").textContent = worldOnline ? `${worldOnline} playing right now` : "";
+  document.getElementById("world-title").textContent = easy ? "Easy mode: no records" : `${boardLabel(currentPreset(), wild)}: top ${WORLD.size}`;
+  const list = document.getElementById("world-list");
+  list.textContent = "";
+  if (!top.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "No records yet: set the first!"; list.append(li); }
+  top.forEach((e, i) => { // (names come from other players: text only, never markup)
+    const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span");
+    a.textContent = `${i + 1}. ${String(e.name || "Runner").slice(0, WORLD.nameMax)}`; b.textContent = `${Number(e.m) || 0} m`;
+    if (worldMe && e.id === worldMe) li.className = "me";
+    li.append(a, b); list.append(li);
+  });
+}
+function openWorld(open) { worldPanel.hidden = !open; worldButton.setAttribute("aria-expanded", String(open)); if (open) showWorld(); }
+worldButton.addEventListener("click", () => openWorld(worldPanel.hidden));
+document.addEventListener("click", (e) => { if (!worldPanel.hidden && !e.target.closest("#world-box")) openWorld(false); });
+document.addEventListener("keydown", (e) => { if (e.code === "Escape") openWorld(false); });
+worldNameInput.addEventListener("input", () => { try { localStorage.setItem("fire-run-name", worldNameInput.value.slice(0, WORLD.nameMax)); } catch (e) { /* storage blocked */ } });
+worldNameInput.addEventListener("keydown", (e) => e.stopPropagation()); // (typing a name mustn't steer a runner)
+try { worldNameInput.value = (localStorage.getItem("fire-run-name") || "").slice(0, WORLD.nameMax); } catch (e) { /* storage blocked */ }
+// A finished 1-player race: onto its board if it's in the top 10 (one entry per person: only their best counts)
+async function submitWorld(key, meters) {
+  if (!worldDb || !(meters > 0)) return false;
+  try {
+    const ref = worldDb.doc("boards/" + key), snap = await ref.get();
+    const top = ((snap.exists && snap.data().top) || []).map((e) => ({ ...e }));
+    const me = worldMe || "anon:" + worldName(), mine = top.find((e) => e.id === me);
+    if (mine && mine.m >= meters) return false;
+    const rest = top.filter((e) => e !== mine);
+    if (rest.length >= WORLD.size && rest[rest.length - 1].m >= meters) return false;
+    rest.push({ name: worldName(), m: meters, id: me, at: Date.now() });
+    rest.sort((a, b) => b.m - a.m || a.at - b.at);
+    await ref.set({ top: rest.slice(0, WORLD.size) });
+    return rest[0].id === me && rest[0].m === meters ? "first" : true;
+  } catch (e) { return false; }
+}
+(async function initWorld() {
+  if (!window.claude || typeof window.claude.use !== "function") return;
+  const [db, room, user] = await Promise.all(["db", "room", "user"].map((n) => window.claude.use(n).catch(() => null)));
+  if (!db && !room) return;
+  worldBox.hidden = false;
+  if (user) {
+    try { worldMe = (await user.id()) || null; } catch (e) { /* no identity */ }
+    if (!worldNameInput.value) try { const n = (await user.name()) || ""; worldNameInput.value = n.split(/\s+/)[0].slice(0, WORLD.nameMax); } catch (e) { /* no name */ }
+  }
+  if (room) {
+    room.presence({ here: true }).catch(() => {});
+    room.onPeers(({ peers }) => { worldOnline = new Set(peers.map((p) => p.by || p.peer)).size; showWorld(); }, () => {});
+  }
+  if (db) {
+    worldDb = db;
+    db.collection("boards").onSnapshot((snap) => { for (const d of snap.docs) worldBoards[d.id] = (d.data() && d.data().top) || []; showWorld(); }, () => {});
+  }
+  showWorld();
+})();
+
 document.getElementById("year").textContent = new Date().getFullYear();
 document.getElementById("game-version").textContent = "v" + GAME_VERSION; // (set in config.js)
 
@@ -86,8 +156,12 @@ const gameCallbacks = {
     if (winner && winner.solo) {
       // 1 player: how far did you get? (the best for what the race was started with: its preset and mode; not if a
       // multiplier was changed)
-      const r = race || { key: bestKey(), preset: currentPreset(), tuned: false, wild };
+      const r = race || { key: bestKey(), board: boardKey(), preset: currentPreset(), tuned: false, wild };
       const before = readBest(r.key), record = !r.tuned && !r.easy && winner.meters > before;
+      if (!r.tuned && !r.easy && worldDb) submitWorld(r.board || boardKey(r.preset, r.wild), winner.meters).then((got) => { // (the world board too)
+        if (!got) return;
+        message.textContent = got === "first" ? `NEW WORLD RECORD: ${winner.meters} m!` : `${message.textContent} · On the world top ${WORLD.size}!`;
+      });
       if (record) { try { localStorage.setItem(r.key, String(winner.meters)); } catch (e) { /* storage blocked */ } }
       loadBest();
       showPresets();
@@ -163,8 +237,9 @@ function startGame(players) {
   if (players >= 3 && document.fullscreenEnabled && !document.fullscreenElement) gameWrapper.requestFullscreen().catch(() => {});
   canvas.scrollIntoView({ behavior: "smooth", block: "center" });
   const tuning = readTuning();
-  race = { key: bestKey(), preset: currentPreset(), wild, easy, tuned: Object.values(tuning).some((v) => Math.abs(v - 1) > 1e-6) };
-  Game.start(players, { biomes, biomeList, secretList, secretRegular, wild, easy, tuning });
+  race = { key: bestKey(), board: boardKey(), preset: currentPreset(), wild, easy, tuned: Object.values(tuning).some((v) => Math.abs(v - 1) > 1e-6) };
+  const wr = race.tuned || easy ? 0 : (worldTop(race.board)[0] || {}).m || 0;
+  Game.start(players, { biomes, biomeList, secretList, secretRegular, wild, easy, tuning, worldRecord: wr });
 }
 
 startButton.addEventListener("click", () => startGame(playerCount));
@@ -201,6 +276,7 @@ document.addEventListener("keydown", (e) => { if (e.code === "Escape") openTune(
 const presetButton = document.getElementById("preset-button"), presetPanel = document.getElementById("preset-panel");
 function openPresets(open) { presetPanel.hidden = !open; presetButton.setAttribute("aria-expanded", String(open)); }
 function showPresets() {
+  if (typeof showWorld === "function") showWorld();
   const now = currentPreset();
   presetButton.firstChild.textContent = `Presets: ${now ? PRESETS[now].name : "Custom"} `;
   for (const b of presetPanel.querySelectorAll(".preset-choice")) {

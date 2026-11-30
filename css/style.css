@@ -232,6 +232,15 @@ section {
   text-align: left;
 }
 
+.world-online { margin: 0; font-size: 0.72rem; color: #7af07a; text-align: left; }
+.world-title { margin: 0; font-size: 0.8rem; color: #ffd23f; text-align: left; }
+.world-list { margin: 0; padding-left: 0; list-style: none; font-size: 0.72rem; text-align: left; min-height: 1rem; }
+.world-list li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.world-list li.me { color: #ffd23f; }
+.world-list .empty { color: var(--muted); }
+.world-name { display: flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; }
+.world-name input { width: 7rem; font: inherit; padding: 0.15rem 0.3rem; color: inherit; background: transparent; border: 1px solid var(--muted); border-radius: var(--radius); }
+
 .tuning {
   display: flex;
   flex-direction: column;

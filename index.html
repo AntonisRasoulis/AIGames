@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=202611271300">
+  <link rel="stylesheet" href="css/style.css?v=202611301000">
 </head>
 <body>
   <header class="site-header">
@@ -41,6 +41,16 @@
             <button class="count-choice yellow" data-count="4" aria-pressed="false">4</button>
           </div>
           <div class="corner-menus">
+          <div class="presets" id="world-box" hidden>
+            <button id="world-button" class="button secondary small tune-button" aria-expanded="false" aria-controls="world-panel">World records <span class="tune-arrow" aria-hidden="true"></span></button>
+            <div id="world-panel" class="preset-panel world-panel" hidden>
+              <p id="world-online" class="world-online"></p>
+              <p id="world-title" class="world-title"></p>
+              <ol id="world-list" class="world-list"></ol>
+              <label class="world-name">Your name <input id="world-name" maxlength="9" autocomplete="off" spellcheck="false"></label>
+              <p class="preset-note">1-player races, top 10 for each preset and mode, shared by everyone who plays this page. Not with multipliers changed or in Easy.</p>
+            </div>
+          </div>
           <div class="presets">
             <button id="preset-button" class="button secondary small tune-button" aria-expanded="false" aria-controls="preset-panel">Presets <span class="tune-arrow" aria-hidden="true"></span></button>
             <div id="preset-panel" class="preset-panel" role="group" aria-label="Presets" hidden>
@@ -138,6 +148,7 @@
         <li><strong>Biomes</strong> — turn them on, and pick which with the arrow. Locked ones are still being made.</li>
         <li><strong>Multipliers</strong> — your speed and jump (1x to 2x) and the fire's speed (0.5x to 1.5x).</li>
         <li><strong>Best distance</strong> (1 player) — one for each preset, in Normal and in Wild. Not saved in Easy, or with a multiplier changed.</li>
+        <li><strong>World records</strong> (1 player) — a top 10 for each preset and mode, shared by everyone who plays, and how many are playing right now. Type your name (up to 9 letters) in the World records box.</li>
       </ul>
 
       <h3>The course</h3>
@@ -181,13 +192,13 @@
     <p>&copy; <span id="year"></span> Fire Run</p>
   </footer>
 
-  <script src="js/game/config.js?v=202611271300"></script>
-  <script src="js/game/sound.js?v=202611271300"></script>
-  <script src="js/game/level.js?v=202611271300"></script>
-  <script src="js/game/player.js?v=202611271300"></script>
-  <script src="js/game/sprites.js?v=202611271300"></script>
-  <script src="js/game/render.js?v=202611271300"></script>
-  <script src="js/game/game.js?v=202611271300"></script>
-  <script src="js/main.js?v=202611271300"></script>
+  <script src="js/game/config.js?v=202611301000"></script>
+  <script src="js/game/sound.js?v=202611301000"></script>
+  <script src="js/game/level.js?v=202611301000"></script>
+  <script src="js/game/player.js?v=202611301000"></script>
+  <script src="js/game/sprites.js?v=202611301000"></script>
+  <script src="js/game/render.js?v=202611301000"></script>
+  <script src="js/game/game.js?v=202611301000"></script>
+  <script src="js/main.js?v=202611301000"></script>
 </body>
 </html>

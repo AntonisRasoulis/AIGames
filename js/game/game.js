@@ -27,6 +27,7 @@ const Game = (() => {
   const fireQueued = [false, false, false, false];
   let nextBoltId = 1;
   let racesStarted = 0; // the first race after opening the website always starts in the prairie
+  let worldRecord = 0;   // (1 player: the world record for this race's board; passing it pops up "NEW WORLD RECORD!")
   let solo = false;     // 1-player mode: one runner, one big view, WASD or the arrow keys
   let count = 2;        // how many runners (1-4; v7.61: 3 and 4 on one keyboard too)
   let biomeList = ["prairie"]; // the biomes this race goes through (biomes off: just the prairie)
@@ -219,6 +220,9 @@ const Game = (() => {
     }
     updateNukes(dt); // (outside any one course: it reaches from the camp out to the main course)
     campAmbience(dt);
+    if (solo && worldRecord > 0 && !world.wrPassed && world.players[0] && Math.floor(world.players[0].trackX / TILE) > worldRecord) { // passing the world record
+      world.wrPassed = true; world.players[0].showHit("NEW WORLD RECORD!", "#ffd23f"); Sound.play("win");
+    }
     checkFire();
   }
 
@@ -4725,6 +4729,7 @@ const Game = (() => {
       }
       wild = options.wild === true && options.easy !== true;
       easy = options.easy === true;
+      worldRecord = solo ? options.worldRecord || 0 : 0; // (1 player: the shared world record to beat, from the start screen)
       TUNING.easy = easy;
       const tune = options.tuning || {};
       TUNING.speed = tune.speed || 1; TUNING.jump = tune.jump || 1; TUNING.fire = tune.fire || 1;
