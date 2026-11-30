@@ -4736,7 +4736,7 @@ const Game = (() => {
       const L = Renderer.layout(count); // (3 and 4 players: a grid of full-size views, twice as wide)
       canvas.width = L.w * SCALE;
       canvas.height = L.h * SCALE;
-      canvas.style.aspectRatio = count >= 3 ? "auto 800 / 484" : `auto ${canvas.width} / ${canvas.height}`; // (3 and 4: the grid fits inside the usual box, or fills the screen)
+      canvas.style.aspectRatio = `auto ${canvas.width} / ${canvas.height}`; // (3 and 4: the screens stacked, a taller picture; in fullscreen it fits the screen's height)
       Sound.unlock(); // the Start click lets the browser play sound
       // the first race after opening the website starts in the prairie (if it's one of them)
       const first = racesStarted++ === 0 && biomeList.includes("prairie");

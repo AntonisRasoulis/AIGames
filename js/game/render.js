@@ -3,14 +3,15 @@
 // after enlarging so it stays crisp too.
 
 const Renderer = (() => {
-  const GRID_W = VIEW_W * 2 + DIVIDER, GRID_H = VIEW_H * 2 + DIVIDER; // (the biggest picture: 4 players)
+  const GRID_W = VIEW_W * 2 + DIVIDER, GRID_H = VIEW_H * 2 + DIVIDER;
+  const STACK_H = VIEW_H * 4 + DIVIDER * 3; // (v8.33, owner: 3 and 4 players stacked one above the other "like books": the tallest picture)
   const PIXEL_FONT = '"Press Start 2P", monospace';
   const cams = [0, 0, 0, 0];
   let sprites, buffer, b, poisonCopy;
 
   function init() {
     sprites = buildSprites();
-    buffer = makeCanvas(GRID_W, GRID_H);
+    buffer = makeCanvas(GRID_W, STACK_H);
     b = buffer.getContext("2d");
     b.imageSmoothingEnabled = false; // keep rotated sprites (the hand) pixel-sharp
     poisonCopy = makeCanvas(VIEW_W, VIEW_H);
@@ -33,15 +34,14 @@ const Renderer = (() => {
     const X = VIEW_W + DIVIDER, Y = VIEW_H + DIVIDER;
     if (n <= 1) return { w: VIEW_W, h: VIEW_H, views: [{ x: 0, y: 0 }] };
     if (n === 2) return { w: VIEW_W, h: GRID_H, views: [{ x: 0, y: 0 }, { x: 0, y: Y }] };
-    if (n === 3) return { w: GRID_W, h: GRID_H, views: [{ x: 0, y: 0 }, { x: X, y: 0 }, { x: (GRID_W - VIEW_W) / 2, y: Y }] };
-    return { w: GRID_W, h: GRID_H, views: [{ x: 0, y: 0 }, { x: X, y: 0 }, { x: 0, y: Y }, { x: X, y: Y }] };
+    // 3 and 4 (v8.33): stacked one above the other, like books on a shelf, each full size (Red, Blue, Green, Yellow)
+    return { w: VIEW_W, h: VIEW_H * n + DIVIDER * (n - 1), views: Array.from({ length: n }, (_, i) => ({ x: 0, y: i * Y })) };
   }
 
   function render(ctx, world, dt) {
     const L = layout(world.players.length);
     b.fillStyle = "#1b1b2f"; // (the gaps between the views)
     b.fillRect(0, 0, L.w, L.h);
-    if (world.players.length === 3) { const g = L.views[2]; b.fillStyle = "#0b0f16"; b.fillRect(0, g.y, g.x - DIVIDER, VIEW_H); b.fillRect(g.x + VIEW_W + DIVIDER, g.y, L.w, VIEW_H); } // (either side of the bottom one)
     for (let i = 0; i < world.players.length; i++) {
       const r = L.views[i];
       const p = world.players[i];
