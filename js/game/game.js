@@ -213,10 +213,10 @@ const Game = (() => {
     // The main course's dangers only see who's on it: anyone off in a forest (or on their way) counts as out of the race
     onCourse(level, () => mainCourse(dt, inputs));
     for (const f of forests()) {
-      if (f.biome === "camp") onCourse(f, () => { checkOrbs(); updateBridges(dt); updateCrates(f); updateMines(dt); updateTowers(dt); updateNukeButton(f, inputs); updateParkedJet(f, dt); updateParkedHeli(f, dt); levelSounds(); });
-      else if (f.biome === "ruins") onCourse(f, () => { world.players.forEach((p, i) => { if (inputs[i].firePressed && p.power === "laser") usePower(p, i); }); checkOrbs(); updateBridges(dt); updateRuins(f, dt); updateBiomeGates(f); updateStorms(dt); updateMortars(dt); updateRuneTiles(dt); levelSounds(); });
-      else if (f.leg) onCourse(f, () => { updateBridges(dt); updateFlytraps(dt); checkThinIce(); levelSounds(); updateLeg(f); });
-      else onCourse(f, () => { world.players.forEach((p, i) => { if (inputs[i].firePressed && p.power === "mushroom") usePower(p, i); }); checkOrbs(); updateBridges(dt); updateLooseSaws(dt); updateLooseMaces(dt); updateSpores(); updateLobbers(dt); updateAliveTrees(dt); updateLeaves(dt); levelSounds(); });
+      if (f.biome === "camp") onCourse(f, () => { coursePowers(dt, inputs, (p) => f.nukeButton && f.nukeButton.state === "ready" && Math.abs(p.x + HITBOX_W / 2 - (f.nukeButton.x + 10)) <= NUKE.near); checkOrbs(); updateBridges(dt); updateCrates(f); updateMines(dt); updateTowers(dt); updateNukeButton(f, inputs); updateParkedJet(f, dt); updateParkedHeli(f, dt); levelSounds(); });
+      else if (f.biome === "ruins") onCourse(f, () => { coursePowers(dt, inputs); checkOrbs(); updateBridges(dt); updateRuins(f, dt); updateBiomeGates(f); updateStorms(dt); updateMortars(dt); updateRuneTiles(dt); levelSounds(); });
+      else if (f.leg) onCourse(f, () => { coursePowers(dt, inputs); updateBridges(dt); updateFlytraps(dt); checkThinIce(); levelSounds(); updateLeg(f); });
+      else onCourse(f, () => { coursePowers(dt, inputs); checkOrbs(); updateBridges(dt); updateLooseSaws(dt); updateLooseMaces(dt); updateSpores(); updateLobbers(dt); updateAliveTrees(dt); updateLeaves(dt); levelSounds(); });
     }
     updateNukes(dt); // (outside any one course: it reaches from the camp out to the main course)
     campAmbience(dt);
@@ -234,10 +234,7 @@ const Game = (() => {
     updateBridges(dt);
     updateMonsoon(dt);
     const flooded = world.monsoon !== null; // (while it's flooded, every danger waits)
-    updateDrones(dt);
-    updateBolts(dt);
-    updateHands(dt);
-    updateRoots(dt, inputs);
+    onlyHere(() => { updateDrones(dt); updateBolts(dt); updateHands(dt); updateRoots(dt, inputs); });
     if (!flooded) {
       updateMissiles(dt);
       updateBears(dt);
@@ -255,19 +252,16 @@ const Game = (() => {
       updateMortars(dt);
       updateRuneTiles(dt);
     }
-    updateMonkeys(dt);
+    onlyHere(() => updateMonkeys(dt));
     updateGuns(dt, inputs);
     updateMines(dt); // (a race with the camp as a regular biome has them on the main course)
     updateTowers(dt);
     updateHeli(dt);
-    updateWarps(dt);
-    updateGrapples(dt);
-    updateVines(dt);
+    onlyHere(() => { updateWarps(dt); updateGrapples(dt); updateVines(dt); });
     updateCatchup();
     updateSandstorm(dt);
     updateSnowstorm(dt);
-    updateThrownSnowballs(dt);
-    updateHawks(dt);
+    onlyHere(() => { updateThrownSnowballs(dt); updateHawks(dt); });
     if (!flooded) {
       updateSticks(dt);
       updateFires(dt);
@@ -383,14 +377,14 @@ const Game = (() => {
             if (world.solo && orb.kind === "drone") launchDrone(p);
             else if (world.solo && orb.kind === "firehawk") launchHawk(p);
             else if (world.solo && orb.kind === "snowball") { p.skate = SNOWBALL.skate; p.showHit("SKATES!", "#a8e0ff"); }
-            else p.power = orb.kind; // holding one power at a time: the newest replaces the old
+            else givePower(p, orb.kind); // holding one power at a time: the newest replaces the old (but not the roots)
             return;
           }
           if (orb.purple) {
             p.sparkle("#d9a3ff");
             Sound.play("gotCatchup");
             if (orb.kind === "vine") launchVine(p);
-            else p.power = orb.kind; // the portal gun and the grapple: used with S / Down
+            else givePower(p, orb.kind); // the portal gun and the grapple: used with S / Down
             return;
           }
           if (orb.kind === "monsoon") {
@@ -476,7 +470,16 @@ const Game = (() => {
       if (world.monsoon || p.flood) return; // (keep it for after the flood)
       if (!(p.power === "portalgun" ? firePortalGun(p) : throwGrapple(p))) return; // (nothing happened: keep it)
     }
-    p.power = null;
+    p.power = p.rootsBack ? "roots" : null; // (the roots were waiting behind it: they're back)
+    p.rootsBack = false;
+  }
+
+  // A new power. One at a time, the newest replacing the old: except the forest's roots (v8.34, owner: the only power like
+  // this), which wait behind it and come back once it's used
+  function givePower(p, kind) {
+    if (kind === "roots") { if (p.power && p.power !== "roots") p.rootsBack = true; else p.power = "roots"; return; }
+    if (p.power === "roots" || p.rootsBack) p.rootsBack = true;
+    p.power = kind;
   }
 
   function fireBolt(p, owner) {
@@ -1563,11 +1566,27 @@ const Game = (() => {
     for (const p of off) { p.wasCaught = p.caught; p.caught = true; }
     world.level = course;
     world.mainCourse = main; // (so moving someone back to the main course knows where that is)
-    try { f(); } finally {
+    try { f(); tagPowers(); } finally {
       world.level = main;
       world.mainCourse = null;
       for (const p of off) p.caught = p.wasCaught;
     }
+  }
+
+  // Powers work on every course (v8.34, owner: a power brought into a special biome wouldn't work). Whatever a power makes
+  // (a bolt, a hand, a drone, ...) belongs to the course it was made on, and each course runs only its own
+  const POWER_KEYS = ["drones", "bolts", "hands", "roots", "monkeys", "warps", "grapples", "vines", "thrownSnowballs", "hawks"];
+  function tagPowers() { for (const k of POWER_KEYS) for (const e of world[k] || []) if (e.level === undefined) e.level = world.level; }
+  function onlyHere(f) { // run f with the power lists holding only this course's, then put the others back
+    tagPowers();
+    const away = {}, mainLv = world.mainCourse || world.level, here = (e) => (e.level || mainLv) === world.level;
+    for (const k of POWER_KEYS) { const all = world[k] || []; away[k] = all.filter((e) => !here(e)); world[k] = all.filter(here); }
+    try { f(); } finally { for (const k of POWER_KEYS) world[k] = (world[k] || []).concat(away[k]); }
+  }
+  // A special biome's own: the power key, then everything powers made here
+  function coursePowers(dt, inputs, skip) {
+    world.players.forEach((p, i) => { if (inputs[i].firePressed && !(skip && skip(p))) usePower(p, i); });
+    onlyHere(() => { updateDrones(dt); updateBolts(dt); updateHands(dt); updateRoots(dt, inputs); updateMonkeys(dt); updateWarps(dt); updateGrapples(dt); updateVines(dt); updateThrownSnowballs(dt); updateHawks(dt); });
   }
 
   // Walk into a sleep mushroom's cloud and you fall asleep
@@ -1631,7 +1650,7 @@ const Game = (() => {
         if (d.kind === "fireflies") { // made it through the forest: its gifts, magic feet for the rest of the race, and its roots
           p.magicFeet = true;
           if (world.solo) p.rootGuard = true; // (alone it isn't a power: the roots just guard you from the fire, and you keep yours)
-          else p.power = "roots";
+          else givePower(p, "roots");
           p.showHit("MAGIC FEET!", "#e2a6ff");
           p.sparkle("#e2a6ff");
           Sound.play("magicFeet");
@@ -2927,7 +2946,7 @@ const Game = (() => {
   // Not if there's nobody to grab right now (dead, in a forest, already held...): then you keep it.
   function rootGrab(p, owner) {
     const v = rivalOf(p);
-    if (!v || v.dead || v.caught || v.held || v.dream || v.realm || v.eatenBy || v.flood || world.monsoon) {
+    if (!v || v.dead || v.caught || v.held || v.dream || v.realm !== p.realm || v.eatenBy || v.flood || world.monsoon) {
       if (v && !world.solo) p.showHit("OUT OF REACH!", "#a898b8");
       return false;
     }

@@ -68,7 +68,8 @@ const Renderer = (() => {
       const course = p.realm || world.level;
       const mine = (list) => list.filter((e) => (e.level || world.level) === course);
       const view = Object.assign(Object.create(world), { level: course, sawBits: mine(world.sawBits), wisps: mine(world.wisps), quakes: mine(world.quakes), builtPortals: mine(world.builtPortals), stormBalls: mine(world.stormBalls), blasts: mine(world.blasts), mortarBombs: mine(world.mortarBombs), booms: mine(world.booms), mushroomThrows: world.mushroomThrows.filter((m) => (m.p.realm || world.level) === course), laserShots: mine(world.laserShots), nukes: mine(world.nukes), nukeBooms: mine(world.nukeBooms), towerShots: mine(world.towerShots), grenades: mine(world.grenades), gasClouds: mine(world.gasClouds), trucks: mine(world.trucks) });
-      if (p.realm) Object.assign(view, { inForest: true, monsoon: null, bullets: [], thrownGuns: [], missiles: [], bears: [], jaguars: [], decoys: [], arrows: [], vultures: [], hawks: [], sticks: [], burns: [], drones: [], hands: [], roots: [], bolts: [], monkeys: [], thrownSnowballs: [], grapples: [], vines: [], warps: [] });
+      if (p.realm) Object.assign(view, { inForest: true, monsoon: null, bullets: [], thrownGuns: [], missiles: [], bears: [], jaguars: [], decoys: [], arrows: [], vultures: [], sticks: [], burns: [] });
+      for (const k of ["drones", "bolts", "hands", "roots", "monkeys", "warps", "grapples", "vines", "thrownSnowballs", "hawks"]) view[k] = mine(world[k] || []); // (powers: on whichever course they were used)
       drawView(view, p, world.players.filter((q) => q !== p && q.realm === p.realm && !q.dream), camX); // (everyone else on this course shows as a ghost)
       drawDream(p, camX, world.time);
       drawNukeFlash(view, p, camX, r); // (a nuke going off on this screen: a white flash; radiated and dizzy: fog)
@@ -5558,7 +5559,7 @@ const Renderer = (() => {
         const arrow = p.facing > 0 ? ">>" : "<<"; // follows the way you're facing
         const label = { laser: "LASER GUN", mushroom: "MUSHROOM", zap: "ZAP", hand: "HAND", wind: "WIND DASH", drone: "DRONE", firehawk: "FIREHAWK", snowball: "SNOWBALL", monkey: "MONKEY", portalgun: "PORTAL GUN", grapple: "GRAPPLE", roots: "ROOTS" }[p.power] || p.power.toUpperCase();
         const color = { laser: "#7af0d8", mushroom: "#ff6a7a", zap: "#fff27a", hand: "#c9a3ff", wind: "#ffffff", drone: "#4fc0ff", firehawk: "#ff7a1a", snowball: "#e8f8ff", monkey: "#e8c090", portalgun: "#d9a3ff", grapple: "#d9a3ff", roots: "#a898b8" }[p.power] || "#ffffff";
-        text(ctx, `${label} ${arrow} press ${key}`, 12, top + 36, color, 10);
+        text(ctx, `${label} ${arrow} press ${key}${p.rootsBack ? "  +ROOTS NEXT" : ""}`, 12, top + 36, color, 10);
       }
       // Spore mushroom effects, with the seconds left on each
       const effects = [["red", "FAST"], ["blue", "HIGH JUMP"], ["pink", "FLOAT"]].filter(([k]) => p.spores[k] > 0);

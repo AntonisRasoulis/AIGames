@@ -35,6 +35,7 @@ class Player {
     this.dashTime = 0;       // seconds left in a dash
     this.windTime = 0;       // seconds left in a wind dash
     this.windDir = 1;        // which way the wind dash goes
+    this.rootsBack = false;  // the forest's roots waiting behind another power (they come back once it's used: v8.34)
     this.power = null;       // the power stored for S / Down ("zap", "wind", "drone", "portalgun"...): one at a time, the newest replaces the old
     this.held = false;       // caught by a mystic hand: the hand moves us, not physics
     this.spin = 0;           // how far the runner is turned while being swung or thrown

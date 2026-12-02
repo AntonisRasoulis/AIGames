@@ -18,7 +18,7 @@ costs ground to the fire. 1 Player: one big view, race the fire for distance (be
 - Repo: `AntonisRasoulis/AIGames` (renamed from VibeCodingPractice; the local folder may still have the old name). Development branch: `claude/nice-meitner-muga6l`
   (a fresh chat may be given a different branch: use the one you're told).
 - Published as a claude.ai Artifact (a single bundled HTML file):
-  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 205 at the time of writing). Always
+  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 206 at the time of writing). Always
   republish to this same URL (pass it as `url`); never create a new artifact for the game.
 
 ## Style
@@ -94,7 +94,10 @@ Scripts load in this order (all globals, no modules), each with a `?v=` cache-bu
   was drawn in a realm view (Game.floodSurface said water, the view's monsoon was null). The loop asks for its next frame
   first (`frame`), so a thrown error loses one frame, not the game. Getting in and
   out: `p.dream` ({ kind: "sleep" | "fireflies", t }), `moveTo`, `makeForest`, `dreamDark`.
-- **Powers:** an orb sets `p.power` (one at a time); S / Down calls `usePower`. Solo mode swaps some
+- **Powers:** an orb sets `p.power` (one at a time, `givePower`; v8.34: the roots wait behind a newer power, `p.rootsBack`, and
+  come back once it's used: the only power like that); S / Down calls `usePower`. v8.34: powers work on every course: what a
+  power makes (`POWER_KEYS`: bolts, hands, drones, ...) is tagged with its course (`tagPowers`, run at the end of `onCourse`) and
+  each course runs only its own (`onlyHere`, `coursePowers` in the special biomes; the camp skips the key next to its red button). Solo mode swaps some
   powers for helpful versions (drone and firehawk guard you, snowball gives skates, monkey ferries you
   forward). The HUD label maps in `drawText` need an entry for every power (missing ones showed
   "undefined" once).
@@ -133,7 +136,7 @@ Scripts load in this order (all globals, no modules), each with a `?v=` cache-bu
   you under and wakes you up: `updateAliveTrees`, `drawAliveTrees`, `drawTreeStrikes`); **spore mushrooms** (curvy S stems; red =
   faster, blue = higher jumps, green = poison screen, 10 s; pink = float up for 5 s; they stack). At the
   end, fireflies (the background's too) swarm you into a ball of light and you wake on the main course
-  at the same distance. The only orb in the forest is its own **mushroom orb** (v7.24, below), and it's the only power you can use there (you keep the others).
+  at the same distance. The only orb in the forest is its own **mushroom orb** (v7.24, below), (v8.34: powers brought in from outside work there too).
 - **Leave, the forest's walking tree** (v7.54, `LEAVE`, `level.leaveTrees`, `updateLeaves`, `drawLeave` / `drawLeaveFront`;
   designed in mockups: it closely resembles a background tree, bare, no eyes): near the start of 1 in 3 forest stretches
   (from 400 m) and 1 in 5 dream forests. Asleep until someone's past it (running through it from behind is harmless), then
