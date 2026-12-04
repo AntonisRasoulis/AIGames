@@ -198,7 +198,7 @@ const Renderer = (() => {
     drawRuinsGates(world.level, camX, world.time);
     drawBiomeGates(world.level, camX, world.time);
     for (const bp of world.builtPortals) drawBuiltPortal(bp, camX, world.time);
-    drawOrbs(world.level, camX, world.time);
+    drawOrbs(world.level, camX, world.time, player);
     drawTraps(world.level, player, others[0] || null, camX);
     drawSinkholes(world.level, camX, world.time);
     drawPonds(world.level, world.players, camX, world.time);
@@ -4167,9 +4167,10 @@ const Renderer = (() => {
     }
   }
 
-  function drawOrbs(level, camX, time) {
+  function drawOrbs(level, camX, time, viewer) {
     for (const o of level.orbs) {
       if (o.used) continue;
+      if (o.purple && o.forWhom && o.forWhom !== viewer) continue; // (v8.35: a catch-up orb only shows to the one it came for: nobody else can take it, so they shouldn't see it)
       const sx = Math.round(o.x - camX);
       if (sx < -10 || sx > VIEW_W) continue;
       const bob = o.sand ? 0 : Math.round(Math.sin(time * 3 + o.x) * 1.5); // (one in a sandstorm bobs in the wind already)
