@@ -1,7 +1,7 @@
 // The game's version, shown left of the logo. The first number goes up for big updates (a new biome, a new
 // secret world...), the second for smaller additions and fixes (back to 0 with each big update): 6.16 means
 // the 6th big update (the enchanted forest), 16 small ones since. (7: the arcane ruins.)
-const GAME_VERSION = "8.37";
+const GAME_VERSION = "8.38";
 
 // Tunable numbers for the game. Change these to adjust how it feels.
 // Distances are in game pixels; one tile is 8 pixels (about "1 meter").
@@ -672,11 +672,27 @@ const CAMP_CHAOS = {
   sound: [0.25, 0.9],  // seconds between faint far-off sounds (gunfire, booms, engines, shouts) at full chaos
 };
 
+// Is this slot of the busy background a sniper's watchtower? (shared by the game and the drawing)
+function chaosWatchtower(s) { return hash(s, 560) < BG_SNIPER.watch && hash(s - 1, 560) >= BG_SNIPER.watch; }
+
 // Where a tower's soldier stands (his feet) and where its searchlight's lamp sits: the game and the drawing share these.
 // Wood: on the floor behind the rail; steel and concrete: inside the hut, seen from the waist up through its window
 function towerFeet(tw) { return tw.gy - tw.h + (tw.kind === "wood" ? 6 : tw.kind === "steel" ? 9 : 12); }
 function towerLamp(tw) { return tw.gy - tw.h - (tw.kind === "wood" ? 19 : tw.kind === "steel" ? 13 : 11); }
-const TOWERS_THREATS = ["soldier", "grenade", "sniper", "light", "gas"]; // what a tower can hold (picked at random)
+const TOWERS_THREATS = ["soldier", "grenade", "light", "gas"]; // (v8.38: the sniper moved into the scenery's watchtowers, see BG_SNIPER) // what a tower can hold (picked at random)
+// The sniper (v8.38, owner: "the snipers with the glare only in the towers IN the background"): he sits in a tall wooden
+// watchtower in the camp's busy background (CAMP_CHAOS), just his scope's glint in its hut. Each runner has their own:
+// while that tower's on your screen, now and then the glint grows for 1 s, flashes 0.4 s with his aim set where you'll be, then
+// a shot only you can be hit by (and only you see): stop when it flashes
+const BG_SNIPER = {
+  watch: 0.22,        // the share of the busy background's slots that are a watchtower (never two side by side)
+  height: 54,         // how tall they stand (their hut over the buildings' roofs)
+  every: [2, 4],      // seconds between shots while the tower's in view
+  glint: 1,           // the glint growing...
+  hold: 0.4,          // ...then flashing, his aim set: stop now
+  speed: 700,         // the shot (px/s)
+};
+
 const TOWERS = {
   every: [34, 44],     // tiles from one tower to the next (a screen is 50: always one in sight, never two crowded)
   wildEvery: [17, 22], // ...in Wild mode (twice as many). Easy: none

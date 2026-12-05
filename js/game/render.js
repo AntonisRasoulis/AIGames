@@ -162,7 +162,7 @@ const Renderer = (() => {
       else if (biome === "jungle") drawJungleBackground(camX);
       else if (biome === "forest") drawForestBackground(camX, world.time);
       else if (biome === "ruins") drawRuinsBackground(camX, world.time, Game.ruinsLeft(world.level, player));
-      else if (biome === "camp") { drawCampBackground(camX); drawCampChaos(world.level, camX, world.time); }
+      else if (biome === "camp") { drawCampBackground(camX); drawCampChaos(world.level, camX, world.time); drawBgSniper(player); }
       else drawBackground(camX);
     });
     b.globalAlpha = 1;
@@ -217,7 +217,7 @@ const Renderer = (() => {
     drawCovers(world.level, camX);
     drawTowers(world.level, camX, world.time, true); // (the camp's towers on the course: you run between their legs)
     drawTrucks(world, camX, world.time);
-    drawTowerShots(world, camX, world.time); // (bullets, grenades, gas canisters, searchlight beams)
+    drawTowerShots(world, camX, world.time, player); // (bullets, grenades, gas canisters, searchlight beams)
     drawNukeButton(world.level, player, camX, world.time); // (the camp's red button)
     drawCraters(world.level, camX, world.time); // (where a nuke landed: a small glowing crater, fallout drifting down)
     drawFlood(world, camX, world.time);
@@ -536,6 +536,16 @@ const Renderer = (() => {
   // One stretch of the base: a building (barracks, garage, hangar, a radar hut, the mess tent) or a yard (sandbag wall and a
   // trench), with flags, siren lights, a radar dish turning, doors opening and shutting as soldiers come and go
   function drawChaosSlot(s, x, gy, time, on) {
+    if (chaosWatchtower(s)) { // a sniper's tall wooden watchtower (v8.38): legs, braces, a ladder, a hut with a dark window, a tin roof
+      const tx = x + 20, h = BG_SNIPER.height, top = gy - h, w = "#7a6040", d = "#3a2e1e";
+      P("#4a4232", tx - 4, gy - 1, 32, 2);
+      P(d, tx, top + 10, 2, h - 10); P(d, tx + 22, top + 10, 2, h - 10);
+      for (let y = top + 14; y < gy - 4; y += 11) for (let i = 0; i < 22; i++) { P(w, tx + 1 + i, y + Math.round(i * 9 / 22)); P(w, tx + 1 + i, y + 9 - Math.round(i * 9 / 22)); }
+      for (let y = top + 12; y < gy; y += 4) P(w, tx + 17, y, 4, 1);
+      P(d, tx - 2, top + 1, 28, 10); P(w, tx - 1, top + 2, 26, 8); P("#1a1410", tx + 4, top + 3, 16, 4); P(d, tx - 2, top + 8, 28, 1);
+      P("#2a2c22", tx - 5, top - 2, 34, 3); P("#5e6450", tx - 4, top - 3, 32, 1);
+      return;
+    }
     const k = hash(s, 510), bx = x + 12 + Math.round(hash(s, 511) * 30);
     const wall = "#7a7a68", dark = "#3a3a30", roof = "#55604a";
     const foot = (w) => { P("#4a4232", bx - 3, gy - 1, w + 6, 2); P("#5a5038", bx - 5, gy + 1, w + 10, 1); }; // (its shadow on the ground)
@@ -903,7 +913,7 @@ const Renderer = (() => {
     }
   }
   const coverTop = (cv) => cv.gy - (cv.kind === "tarp" ? 19 : cv.kind === "roof" ? 17 : 20);
-  function drawTowerShots(world, camX, time) {
+  function drawTowerShots(world, camX, time, viewer) {
     const level = world.level;
     drawTowerFlashes(level, camX, time);
     for (const tw of level.towers || []) { // the searchlights' beams: a soft cone to a bright pool of light on the ground (or on the cover's roof)
@@ -921,6 +931,7 @@ const Renderer = (() => {
       if (tw.locked) { P("#ff4a3a", sx - 2, gy - 1, 5, 1); drawGlowAt("red", 1, sx, gy - 1, 0.5 + pulse * 0.4); }
     }
     for (const s of world.towerShots || []) { // tracers: a bright head, a glowing trail
+      if (s.only && s.only !== viewer) continue; // (the scenery sniper's shots: only for the one he's after)
       const x = s.x - camX; if (x < -10 || x > VIEW_W + 10) continue;
       const len = Math.hypot(s.vx, s.vy), ux = s.vx / len, uy = s.vy / len, n = s.sniper ? 18 : 7;
       for (let i = n - 1; i >= 0; i--) P(i === 0 ? "#ffffff" : i < 3 ? (s.sniper ? "#ffffff" : "#fff2a0") : s.sniper ? "#ffe8c0" : "#ff9a3a", x - ux * i, s.y - uy * i, 1, 1, 1 - i / n);
@@ -972,6 +983,14 @@ const Renderer = (() => {
   }
   function drawPuff(x, y, r, c, a) { // a round-ish blob of pixels
     for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); P(c, x - w, y + dy * 0.6, w * 2, 1, a); }
+  }
+
+  // The sniper in the scenery's watchtower (v8.38): only his scope's glint in its hut, growing, then flashing
+  function drawBgSniper(p) {
+    const s = p.bgSniper;
+    if (!s || !s.spot) return;
+    const r = s.state === "hold" ? (Math.floor(Game.world.time * 16) % 2 ? 6 : 5) : s.state === "glint" ? 1 + Math.round(s.aim * 4) : Math.floor(Game.world.time * 0.7) % 3 === 0 ? 1 : 0;
+    if (r > 0) drawGlint(Math.round(s.spot.sx), s.spot.y, r);
   }
 
   // The camp's landmines: a small olive disc half-sunk in the dirt, a red light blinking on top (armed: lit, flashing fast);

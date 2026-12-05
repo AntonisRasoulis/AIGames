@@ -2329,7 +2329,7 @@ const Game = (() => {
       s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
       const g = level.groundTop(s.x);
       if ((g !== null && s.y >= g) || s.y > VIEW_H + 8 || s.y < -40 || s.t > 2.5) { s.done = true; if (g !== null && s.y >= g - 2 && s.y < g + 4) world.sawBits.push({ x: s.x, y: g - 1, vx: -Math.sign(s.vx) * 30, vy: -50, t: 0.2, c: "#d8c89a", level }); continue; }
-      for (const q of here) if (overlaps(q.x, q.y, HITBOX_W, HITBOX_H, s.x - 1, s.y - 1, 2, 2)) { s.done = true; q.die("SHOT!"); break; }
+      for (const q of here) if ((!s.only || s.only === q) && overlaps(q.x, q.y, HITBOX_W, HITBOX_H, s.x - 1, s.y - 1, 2, 2)) { s.done = true; q.die("SHOT!"); break; }
     }
     // grenades and gas canisters: fly, bounce once, roll (a grenade), then blow up / burst into a cloud
     const G = T.grenade;
@@ -2368,7 +2368,45 @@ const Game = (() => {
       }
     }
     updateTrucks(dt, here, shoot, mid);
+    updateBgSnipers(dt, here, mid);
     for (const k of ["towerShots", "grenades", "gasClouds"]) world[k] = world[k].filter((o) => !o.done);
+  }
+
+  // The sniper in the scenery's watchtower (v8.38): each runner their own, only while that tower's on their screen (its place
+  // there comes from their camera and the scenery's scroll); the shot only hits (and only shows to) them
+  function bgSniperSpot(p) {
+    const i = world.players.indexOf(p), camX = Renderer.camera(i), K = CAMP_CHAOS, lx0 = camX * K.depth;
+    for (let s = Math.floor(lx0 / K.slot) - 1; s <= Math.floor((lx0 + VIEW_W) / K.slot) + 1; s++) {
+      if (!chaosWatchtower(s)) continue;
+      const sx = s * K.slot + 20 + 12 - lx0; // (its hut's window)
+      if (sx > 8 && sx < VIEW_W - 8) return { x: camX + sx, y: K.ground - BG_SNIPER.height + 5, sx };
+    }
+    return null;
+  }
+  function updateBgSnipers(dt, here, mid) {
+    const B = BG_SNIPER, level = world.level;
+    if (level.biomeAt(0) !== "camp" && !here.some((p) => level.biomeAt(Math.floor(p.x / TILE)) === "camp")) return;
+    for (const p of here) {
+      const s = p.bgSniper || (p.bgSniper = { state: "idle", t: B.every[0] + Math.random() * (B.every[1] - B.every[0]), aim: 0 });
+      const spot = level.biomeAt(Math.floor(p.x / TILE)) === "camp" ? bgSniperSpot(p) : null;
+      s.spot = spot;
+      if (!spot) { if (s.state !== "idle") { s.state = "idle"; s.t = 1; s.aim = 0; } continue; }
+      s.t -= dt;
+      if (s.state === "idle" && s.t <= 0) { s.state = "glint"; s.t = B.glint; }
+      else if (s.state === "glint") {
+        s.aim = 1 - s.t / B.glint;
+        if (s.t <= 0) { // the glint at full: his aim set on where they'll be if they keep going
+          const m = mid(p); let tx = m.x, ty = m.y;
+          for (let k = 0; k < 3; k++) { const ft = B.hold + Math.hypot(tx - spot.x, ty - spot.y) / B.speed; tx = m.x + p.vx * ft; ty = m.y; }
+          s.state = "hold"; s.t = B.hold; s.mark = { x: tx, y: ty }; Sound.play("glint");
+        }
+      } else if (s.state === "hold" && s.t <= 0) {
+        const a = Math.atan2(s.mark.y - spot.y, s.mark.x - spot.x);
+        world.towerShots.push({ level, x: spot.x, y: spot.y, vx: Math.cos(a) * B.speed, vy: Math.sin(a) * B.speed, t: 0, sniper: true, only: p });
+        Sound.play("sniper");
+        s.state = "idle"; s.t = B.every[0] + Math.random() * (B.every[1] - B.every[0]); s.aim = 0;
+      }
+    }
   }
 
   // The searchlight's truck (design V2, canvas-covered): drives in from the right, stops ahead of whoever was seen, three
