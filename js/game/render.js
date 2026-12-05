@@ -910,7 +910,9 @@ const Renderer = (() => {
       if (tw.threat !== "light" || tw.spotX === undefined) continue;
       const lx = tw.x + 12 + (tw.face > 0 ? 5 : -4) - camX, ly = towerLamp(tw) + 2.5, sx = tw.spotX - camX;
       if (Math.max(lx, sx) < -30 || Math.min(lx, sx) > VIEW_W + 30) continue;
-      const cv = level.covers.find((c) => tw.spotX >= c.x - 4 && tw.spotX <= c.x + c.w + 4), gy = cv ? coverTop(cv) : (level.groundTop(tw.spotX) ?? tw.gy);
+      const cv = level.covers.find((c) => tw.spotX >= c.x - 4 && tw.spotX <= c.x + c.w + 4);
+      let gy = cv ? coverTop(cv) : (level.groundTop(tw.spotX) ?? tw.gy);
+      if (tw.locked && !tw.locked.onGround) gy = Math.min(gy, Math.round(tw.locked.y + HITBOX_H)); // (on you in the air: the light follows you up)
       const pulse = tw.locked ? 0.5 + 0.5 * Math.sin(time * 18) : 0, col = tw.locked ? "255,225,190" : "255,250,215";
       for (const [wd, a] of [[16, 0.1], [11, 0.12], [6, 0.14]]) { // (layers: soft at the edge, brighter in the middle)
         b.fillStyle = `rgba(${col},${a + pulse * 0.05})`; b.beginPath(); b.moveTo(lx, ly - 1); b.lineTo(lx, ly + 2); b.lineTo(sx + wd, gy); b.lineTo(sx - wd, gy); b.closePath(); b.fill();

@@ -1,7 +1,7 @@
 // The game's version, shown left of the logo. The first number goes up for big updates (a new biome, a new
 // secret world...), the second for smaller additions and fixes (back to 0 with each big update): 6.16 means
 // the 6th big update (the enchanted forest), 16 small ones since. (7: the arcane ruins.)
-const GAME_VERSION = "8.36";
+const GAME_VERSION = "8.37";
 
 // Tunable numbers for the game. Change these to adjust how it feels.
 // Distances are in game pixels; one tile is 8 pixels (about "1 meter").
@@ -689,8 +689,10 @@ const TOWERS = {
   soldier: { every: 2, raise: 0.4, burst: 3, gap: 0.12, spread: 0.2, miss: [30, 90] }, // a burst of 3 every 2 s, rifle raised 0.4 s first; terrible aim: each burst aimed 30-90 px to one side of you (all 3 shots), each shot up to 0.2 rad further off
   grenade: { every: 3.4, flight: 0.9, fuse: 2, roll: 55, blast: 22, high: 14, gravity: 320, ahead: 70 }, // thrown to land 70 px ahead of where you'll be, bounces, rolls at you, blows 2 s after the throw (22 px; a jump clears it)
   sniper: { cool: 2.6, glint: 1, hold: 0.4, speed: 700 },    // the glint grows for 1 s; at full (a ping, flashing white) his aim is set on where you'll be if you keep going, and 0.4 s later he fires: stop then. 2.6 s to the next
-  light: { sweep: 3.4, near: 30, far: 170, spot: 12, lock: 1, rest: 7, covers: [60, 125] }, // the beam sweeps 30-170 px before the tower (3.4 s there and back); on you 1 s (not under cover): the truck comes; then it rests 7 s. Cover stands 60 and 125 px before it
-  truck: { speed: 170, stop: 150, stay: 4, men: 3, every: 1.5 }, // drives in from the right, stops 150 px ahead of whoever was seen, 3 soldiers jump out and shoot for 4 s (a burst each every 1.5 s), then it drives off
+  // v8.37 (owner): just one searchlight a camp, looking left AND right: its beam sweeps 170 px either side of the tower (5 s there
+  // and back); on you 0.5 s out of cover (jumping or not): the truck comes; then it rests 7 s. Cover 60 and 125 px each side
+  light: { sweep: 5, far: 170, spot: 12, lock: 0.5, rest: 7, covers: [125, 60, -60, -125], once: 260 }, // (once: tiles before another can come, on a main course that's camp)
+  truck: { speed: 280, from: 300, stop: 150, stay: 4, men: 3, every: 1.5 }, // drives in fast from just off the right of the screen (300 px ahead), stops 150 px ahead of whoever was seen, 3 soldiers jump out and shoot for 4 s (a burst each every 1.5 s), then it drives off
   gas: { every: 4.5, flight: 0.9, ahead: 40, life: 4, width: 34, drift: 16, slow: 0.6, blur: 2.6 }, // a canister lobbed at you: a cloud 34 px wide drifting back 16 px/s for 4 s; in it you run at 0.6x and your eyes blur
 };
 

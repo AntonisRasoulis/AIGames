@@ -530,6 +530,9 @@ class Level {
     const flat = (c0, n) => { const g = this.groundTop(c0 * TILE + 1); if (g === null) return null; for (let i = 0; i < n; i++) if (this.groundTop((c0 + i) * TILE + 4) !== g || (this.tile(c0 + i, Math.round(g / TILE) - 1) || T_EMPTY) !== T_EMPTY) return null; return g; };
     const kinds = ["wood", "steel", "concrete"], kind = kinds[Math.floor(this.rng() * 3)];
     let threat = TOWERS_THREATS[Math.floor(this.rng() * TOWERS_THREATS.length)];
+    // one searchlight a camp, always: the first tower that can have one (with cover round it) gets it, no others
+    if (this.lightAt === undefined || c - this.lightAt >= TOWERS.light.once) threat = "light";
+    else if (threat === "light") threat = ["soldier", "grenade", "sniper", "gas"][Math.floor(this.rng() * 4)];
     const g = flat(c, 4), front = g !== null && threat !== "sniper" && this.rng() < TOWERS.front; // (snipers only ever in the background: just their glint)
     const gy = front ? g : TOWERS.backBase; // (behind the fence: all on the same line, like the camp's tents, whatever the course does in front)
     const h = (front ? { wood: 52, steel: 62, concrete: 52 } : { wood: 44, steel: 56, concrete: 46 })[kind];
@@ -544,7 +547,7 @@ class Level {
           made.push({ x: cc * TILE, w: cw, gy: cg, kind: ck }); break;
         }
       }
-      if (made.length) this.covers.push(...made); else threat = "soldier";
+      if (made.length) { this.covers.push(...made); this.lightAt = c; } else threat = "soldier";
       t.threat = threat; t.phase = this.rng();
     }
     this.towers.push(t);

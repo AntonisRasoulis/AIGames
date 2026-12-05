@@ -2303,7 +2303,7 @@ const Game = (() => {
         }
       } else if (tw.threat === "light") {
         const L = T.light, lampY = towerLamp(tw), u = (Math.sin(((world.time / L.sweep) + (tw.phase || 0)) * Math.PI * 2) + 1) / 2; // (0..1, there and back)
-        const lampX = ox, sweepX = ox - L.near - u * (L.far - L.near);
+        const lampX = ox, sweepX = ox + (u * 2 - 1) * L.far; // (left and right of the tower)
         if (tw.rest > 0) tw.rest -= dt;
         const hidden = (p) => level.covers.some((cv) => mid(p).x >= cv.x && mid(p).x <= cv.x + cv.w);
         if (tw.locked && (tw.locked.dead || tw.locked.caught || !here.includes(tw.locked) || hidden(tw.locked))) { tw.locked = null; tw.lit = 0; } // (lost them: under cover)
@@ -2316,8 +2316,9 @@ const Game = (() => {
           }
         } else {
           tw.spotX = sweepX;
-          if (!(tw.rest > 0)) for (const p of here) if (Math.abs(mid(p).x - sweepX) < L.spot && Math.abs(mid(p).x - lampX) < L.far + 20 && !hidden(p)) { tw.locked = p; tw.lit = 0; p.showHit("!", "#ff5a3a"); Sound.play("siren"); break; }
+          if (!(tw.rest > 0)) for (const p of here) if (Math.abs(mid(p).x - sweepX) < L.spot && Math.abs(mid(p).x - lampX) < L.far + 20 && !hidden(p)) { tw.locked = p; tw.lit = 0; p.showHit("!", "#ff5a3a"); Sound.play("siren"); break; } // (in the air too: jumping doesn't hide you)
         }
+        tw.face = Math.sign(tw.spotX - ox) || tw.face; // (the lamp turns the way it's looking)
       }
       if (tw.flash > 0) tw.flash -= dt;
       if (tw.thrown > 0) tw.thrown -= dt;
@@ -2375,7 +2376,7 @@ const Game = (() => {
   function badAim() { const S = TOWERS.soldier; return (Math.random() < 0.5 ? -1 : 1) * (S.miss[0] + Math.random() * (S.miss[1] - S.miss[0])); } // (never quite on you)
 
   function callTruck(p) {
-    const level = world.level, x = p.x + VIEW_W;
+    const level = world.level, x = p.x + TOWERS.truck.from;
     world.trucks.push({ level, x, gy: level.groundTop(x) ?? p.y + HITBOX_H, state: "in", t: 0, target: p, vx: -TOWERS.truck.speed, men: [] });
     Sound.play("truck");
   }
