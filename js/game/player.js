@@ -55,6 +55,7 @@ class Player {
     this.gas = 0;                 // ...(alone: gas cans)...
     this.cratesOpened = new Set(); // ...the shared crates you've smashed (everyone opens their own)...
     this.gassed = 0;              // the camp's tear gas: in a cloud (it lingers 0.3 s after you're out): slow, blurry
+    this.wireCut = new Set();     // the camp's tripwires *this* player has snapped
     this.mineState = new Map();   // the camp's landmines *this* player has set off { state: armed | blown, t }
     this.mineFly = null;          // thrown back through the air by one { x0, y0, x1, y1, t }
     this.rad = null;              // nuked: radiated for the rest of the race { next (s to the next dizzy spell), slow (s of it left) }

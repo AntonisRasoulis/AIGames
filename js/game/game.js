@@ -89,6 +89,7 @@ const Game = (() => {
       towerShots: [],   // the camp's towers: soldiers' and snipers' bullets { level, x, y, vx, vy, t, sniper }
       grenades: [],     // ...grenades and tear gas canisters { level, x, y, vx, vy, t, gas, bounced }
       gasClouds: [],    // ...tear gas clouds { level, x, gy, t }
+      airstrikes: [],   // ...a tripwire's flare and the jet's barrage { level, x, gy, t, plane, missiles: [{ x, gy, t, state }] }
       trucks: [],       // ...and the searchlight's truck { level, x, gy, state, t, target, men }
       blasts: [],       // ...and their explosions { level, x, y, t }
       nextCatchup: null, // when (world time) the next purple orb comes for whoever's fallen behind
@@ -213,7 +214,7 @@ const Game = (() => {
     // The main course's dangers only see who's on it: anyone off in a forest (or on their way) counts as out of the race
     onCourse(level, () => mainCourse(dt, inputs));
     for (const f of forests()) {
-      if (f.biome === "camp") onCourse(f, () => { coursePowers(dt, inputs, (p) => f.nukeButton && f.nukeButton.state === "ready" && Math.abs(p.x + HITBOX_W / 2 - (f.nukeButton.x + 10)) <= NUKE.near); checkOrbs(); updateBridges(dt); updateCrates(f); updateMines(dt); updateTowers(dt); updateNukeButton(f, inputs); updateParkedJet(f, dt); updateParkedHeli(f, dt); levelSounds(); });
+      if (f.biome === "camp") onCourse(f, () => { coursePowers(dt, inputs, (p) => f.nukeButton && f.nukeButton.state === "ready" && Math.abs(p.x + HITBOX_W / 2 - (f.nukeButton.x + 10)) <= NUKE.near); checkOrbs(); updateBridges(dt); updateCrates(f); updateMines(dt); updateTripwires(dt); updateTowers(dt); updateNukeButton(f, inputs); updateParkedJet(f, dt); updateParkedHeli(f, dt); levelSounds(); });
       else if (f.biome === "ruins") onCourse(f, () => { coursePowers(dt, inputs); checkOrbs(); updateBridges(dt); updateRuins(f, dt); updateBiomeGates(f); updateStorms(dt); updateMortars(dt); updateRuneTiles(dt); levelSounds(); });
       else if (f.leg) onCourse(f, () => { coursePowers(dt, inputs); updateBridges(dt); updateFlytraps(dt); checkThinIce(); levelSounds(); updateLeg(f); });
       else onCourse(f, () => { coursePowers(dt, inputs); checkOrbs(); updateBridges(dt); updateLooseSaws(dt); updateLooseMaces(dt); updateSpores(); updateLobbers(dt); updateAliveTrees(dt); updateLeaves(dt); levelSounds(); });
@@ -255,6 +256,7 @@ const Game = (() => {
     onlyHere(() => updateMonkeys(dt));
     updateGuns(dt, inputs);
     updateMines(dt); // (a race with the camp as a regular biome has them on the main course)
+    updateTripwires(dt);
     updateTowers(dt);
     updateHeli(dt);
     onlyHere(() => { updateWarps(dt); updateGrapples(dt); updateVines(dt); });
@@ -1700,7 +1702,7 @@ const Game = (() => {
     Object.assign(p, { x: spot.x, y: spot.y, vx: 0, vy: 0, onGround: true, standingOn: null, inQuick: false, inRiver: null, inSink: null, inPond: null, onPond: null, hiddenIn: null, eatenBy: null, trapped: 0 });
     p.safeSpots = [{ x: spot.x, y: spot.y }];
     // (the things each player keeps track of on a course belong to the one they've left)
-    for (const m of [p.fallState, p.icicleState, p.coconutState, p.trapState, p.tumbleStarted, p.snowballStarted, p.rotState, p.mineState]) m.clear();
+    for (const m of [p.fallState, p.icicleState, p.coconutState, p.trapState, p.tumbleStarted, p.snowballStarted, p.rotState, p.mineState, p.wireCut]) m.clear();
     p.mineFly = null;
     p.spinning = false;
     p.spin = 0;
@@ -2209,6 +2211,44 @@ const Game = (() => {
     const [a, z] = CAMP_CHAOS.sound; world.ambT = a + Math.random() * (z - a);
     const r = Math.random();
     Sound.play(r < 0.45 ? "farGun" : r < 0.7 ? "farBoom" : r < 0.82 ? "farShout" : r < 0.95 ? "farEngine" : "farSiren");
+  }
+
+  // The camp's tripwires: run into one (low: a jump clears it) and it snaps, a flare shoots up, and a jet streaks over
+  // dropping a barrage of missiles round there, each marking where it lands first
+  function updateTripwires(dt) {
+    const level = world.level, W = TRIPWIRE;
+    for (const p of world.players) {
+      if (!level.wires || p.caught || p.dead || p.held || (p.realm || world.mainCourse || world.level) !== level) continue;
+      for (const w of level.wires) {
+        if (p.wireCut.has(w.id) || p.x + HITBOX_W < w.x || p.x > w.x + W.width || p.y + HITBOX_H < w.gy - W.height) continue;
+        p.wireCut.add(w.id);
+        p.showHit("TRIPWIRE!", "#ff5a3a");
+        Sound.play("trapSnap");
+        const fx = w.x + W.width / 2, missiles = [];
+        for (let i = 0; i < W.missiles; i++) { const mx = fx + W.spread[0] + (W.spread[1] - W.spread[0]) * (i + Math.random() * 0.6) / W.missiles; missiles.push({ x: mx, gy: level.groundTop(mx), state: "wait", t: 0 }); }
+        world.airstrikes.push({ level, x: fx, gy: w.gy, t: 0, plane: null, missiles });
+      }
+    }
+    for (const a of world.airstrikes) {
+      if (a.level !== level) continue;
+      a.t += dt;
+      if (a.t < 0.05 && !a.hissed) { a.hissed = true; Sound.play("launch"); }
+      if (!a.plane && a.t >= W.flare) { a.plane = { x: a.x + W.spread[0] - 300 }; Sound.play("jetRoar"); }
+      if (a.plane) a.plane.x += W.speed * dt;
+      for (const m of a.missiles) {
+        if (m.state === "wait" && a.plane && a.plane.x >= m.x) { m.state = "fall"; m.t = 0; }
+        else if (m.state === "fall" && (m.t += dt) >= W.fall) {
+          m.state = "done";
+          if (m.gy === null) continue; // (into a gap: gone)
+          world.booms.push({ level, x: m.x, y: m.gy - 3, gy: m.gy, t: 0, seed: (m.x | 0) % 97, R: W.blast + 4 });
+          world.quakes.push({ x: m.x, t: 0.2, level });
+          Sound.play("bombBoom");
+          for (const q of world.players) if (!q.caught && !q.dead && !q.held && (q.realm || world.mainCourse || world.level) === level && Math.abs(q.x + HITBOX_W / 2 - m.x) < W.blast && q.y + HITBOX_H > m.gy - W.high) q.die("BLOWN UP!");
+        }
+      }
+      if (a.missiles.every((m) => m.state === "done") && a.t > W.flare + 3) a.done = true;
+    }
+    world.airstrikes = world.airstrikes.filter((a) => !a.done);
   }
 
   // The camp's landmines, each runner their own: step on one, CLICK, and 0.3 s later it blows. Caught low in the blast

@@ -1,7 +1,7 @@
 // The game's version, shown left of the logo. The first number goes up for big updates (a new biome, a new
 // secret world...), the second for smaller additions and fixes (back to 0 with each big update): 6.16 means
 // the 6th big update (the enchanted forest), 16 small ones since. (7: the arcane ruins.)
-const GAME_VERSION = "8.39";
+const GAME_VERSION = "8.40";
 
 // Tunable numbers for the game. Change these to adjust how it feels.
 // Distances are in game pixels; one tile is 8 pixels (about "1 meter").
@@ -710,6 +710,25 @@ const TOWERS = {
   light: { sweep: 5, far: 170, spot: 12, lock: 0.5, rest: 7, covers: [125, 60, -60, -125], once: 260 }, // (once: tiles before another can come, on a main course that's camp)
   truck: { speed: 280, from: 300, stop: 150, stay: 4, men: 3, every: 1.5 }, // drives in fast from just off the right of the screen (300 px ahead), stops 150 px ahead of whoever was seen, 3 soldiers jump out and shoot for 4 s (a burst each every 1.5 s), then it drives off
   gas: { every: 4.5, flight: 0.9, ahead: 40, life: 4, width: 34, drift: 16, slow: 0.6, blur: 2.6 }, // a canister lobbed at you: a cloud 34 px wide drifting back 16 px/s for 4 s; in it you run at 0.6x and your eyes blur
+};
+
+// The camp's tripwires (v8.40, owner's design: "if tripped a flare flies out and a plane flies super fast above and drops a
+// barrage of missiles"): a thin wire between two short stakes, low over the ground. Jump it and you're fine; run into it and it
+// snaps, a red flare shoots up, and a moment later a jet streaks over dropping missiles along the stretch round you, each
+// marking where it'll land first (jump or stop). Each runner trips their own (like the mines); the missiles hit anyone there
+const TRIPWIRE = {
+  every: 20,           // at least this many tiles between wires...
+  chance: 0.08,        // ...and a wire on this many of the spots that fit
+  width: 16,           // the wire's length between its stakes (pixels)
+  height: 5,           // ...and how high it is: run into it and it trips you, a jump clears it
+  flare: 1.1,          // seconds from the snap until the jet arrives
+  speed: 700,          // the jet's speed (px/s): super fast
+  y: 14,               // how high it flies (from the top of the view)
+  missiles: 7,         // missiles in the barrage...
+  spread: [-60, 300],  // ...spread along this stretch round where the wire was tripped (pixels, mostly ahead)
+  fall: 0.55,          // each one's fall from the jet to the ground (its red mark shows all that time)
+  blast: 12,           // the blast catches you this close to where it lands (pixels from its middle)...
+  high: 10,            // ...with your feet this low over the ground (a jump clears it)
 };
 
 // The camp's landmines (v8.18, owner's design): a small bump in the dirt, a red light blinking on it. Step on one: CLICK, and

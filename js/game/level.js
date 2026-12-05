@@ -124,6 +124,8 @@ class Level {
     this.towers = [];     // the military camp's towers { id, x (left leg), w, gy, h, front, kind, threat, ... }
     this.covers = [];     // ...and cover from their searchlights { x, w, gy, kind }
     this.lastTower = null;
+    this.wires = [];      // the military camp's tripwires { id, x (left stake), gy }
+    this.lastWire = -99;
     this.mines = [];      // the military camp's landmines { id, x (its middle), gy }
     this.lastMine = -99;
     this.crates = [];     // the military camp: crates to smash open for bullets (gas cans alone) { id, x, gy, kind: shared | first | gas, bullets, taken }
@@ -343,6 +345,7 @@ class Level {
     if (this.maces.some((m) => m.loose && !m.gone && Math.abs(m.loose.x - (x + HITBOX_W / 2)) < MACE_RADIUS + HITBOX_W + 4)) return true; // (one lying on the ground)
     if (this.saws.some((s) => x + HITBOX_W > Math.min(s.x0, s.x1) - s.r - 10 && x < Math.max(s.x0, s.x1) + s.r + 10)) return true;
     if (!ignoreTraps && this.traps.some((t) => Math.abs(t.x - (x + HITBOX_W / 2)) < TRAP.sizes[t.size] + HITBOX_W)) return true;
+    if (this.wires && this.wires.some((w) => x + HITBOX_W > w.x - 6 && x < w.x + TRIPWIRE.width + 6)) return true; // (the camp's tripwires)
     if (this.mines && this.mines.some((m) => Math.abs(m.x - (x + HITBOX_W / 2)) < MINES.blast + HITBOX_W)) return true; // (the camp's landmines)
     if (!ignoreTraps && this.ponds.some((p) => x + HITBOX_W > p.x0 - 2 && x < p.x1 + 2)) return true;
     if (!ignoreTraps && this.flytraps.some((f) => Math.abs(f.x - (x + HITBOX_W / 2)) < this.flytrapReach(f) + HITBOX_W / 2 + 2)) return true;
@@ -553,6 +556,15 @@ class Level {
     }
     this.towers.push(t);
     this.lastTower = c; this.towerGap();
+  }
+
+  // A tripwire on flat, open ground, nothing dangerous round it, away from mines, crates and the red button
+  tryWire(c) {
+    const x = c * TILE;
+    if (!this.spotFits(c + 1, 3, true, "camp", 0, () => {}, () => {})) return;
+    if (this.mines.some((m) => Math.abs(m.x - x) < 8 * TILE) || this.crates.some((cr) => Math.abs(cr.x - x) < 5 * TILE) || (this.nukeButton && Math.abs(this.nukeButton.x - x) < 8 * TILE)) return;
+    this.wires.push({ id: this.nextId++, x, gy: this.groundTop(x + 1) });
+    this.lastWire = c;
   }
 
   // A landmine on flat, open ground, nothing dangerous round it, away from the crates and the red button (and not at the
@@ -1109,6 +1121,7 @@ class Level {
           if (this.lastTower === null) this.lastTower = c + TOWERS.calm - this.towerGap();
           if (c >= this.lastTower + this.nextTowerGap) this.tryTower(c);
         }
+        if (!this.easy && (this.realmEnd === undefined || c * TILE < this.realmEnd) && c - this.lastWire >= TRIPWIRE.every && this.rng() < TRIPWIRE.chance) this.tryWire(c); // (Easy: no tripwires)
         if (!this.easy && (this.realmEnd === undefined || c * TILE < this.realmEnd) && c - this.lastMine >= MINES.every && this.rng() < MINES.chance) this.tryMine(c); // (Easy: no mines)
         continue;
       }

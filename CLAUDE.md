@@ -18,7 +18,7 @@ costs ground to the fire. 1 Player: one big view, race the fire for distance (be
 - Repo: `AntonisRasoulis/AIGames` (renamed from VibeCodingPractice; the local folder may still have the old name). Development branch: `claude/nice-meitner-muga6l`
   (a fresh chat may be given a different branch: use the one you're told).
 - Published as a claude.ai Artifact (a single bundled HTML file):
-  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 211 at the time of writing). Always
+  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 212 at the time of writing). Always
   republish to this same URL (pass it as `url`); never create a new artifact for the game.
 
 ## Style
@@ -241,7 +241,8 @@ Scripts load in this order (all globals, no modules), each with a `?v=` cache-bu
   v8.38 (owner, emphatic): snipers live ONLY in watchtowers in the busy background layer (`BG_SNIPER`, `chaosWatchtower`,
   `updateBgSnipers`: per runner, from their camera; shots `only` hit / show to them), never in the course's towers; and no
   tower stands over a gap (`tryTower` checks ground from a tile before to a tile after).
-  Still to come: tripwires (and anything else the owner wants in the towers).
+  v8.40 tripwires (owner's design; `TRIPWIRE`, `level.wires`, `updateTripwires`, `world.airstrikes`): a low wire, jump it; run into
+  it: a flare, then a jet streaking over dropping 7 missiles (red marks, 0.55 s) round the stretch. Per player (`p.wireCut`). None in Easy.
 - **The arcane ruins** (the second secret world; **a first, playable version is built**, v7.0): a portal on the
   main course (one per race after 400 m) with a button under it; inside, a 20 s race (v7.6; it was 60 s) to an exit portal past fire
   turrets, laser eye-stones and gear lasers, crumbling as time runs out; escape for the aurora's preservation.

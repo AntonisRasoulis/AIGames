@@ -67,7 +67,7 @@ const Renderer = (() => {
       // Each player sees their own course: the main one, or the enchanted forest they're in
       const course = p.realm || world.level;
       const mine = (list) => list.filter((e) => (e.level || world.level) === course);
-      const view = Object.assign(Object.create(world), { level: course, sawBits: mine(world.sawBits), wisps: mine(world.wisps), quakes: mine(world.quakes), builtPortals: mine(world.builtPortals), stormBalls: mine(world.stormBalls), blasts: mine(world.blasts), mortarBombs: mine(world.mortarBombs), booms: mine(world.booms), mushroomThrows: world.mushroomThrows.filter((m) => (m.p.realm || world.level) === course), laserShots: mine(world.laserShots), nukes: mine(world.nukes), nukeBooms: mine(world.nukeBooms), towerShots: mine(world.towerShots), grenades: mine(world.grenades), gasClouds: mine(world.gasClouds), trucks: mine(world.trucks) });
+      const view = Object.assign(Object.create(world), { level: course, sawBits: mine(world.sawBits), wisps: mine(world.wisps), quakes: mine(world.quakes), builtPortals: mine(world.builtPortals), stormBalls: mine(world.stormBalls), blasts: mine(world.blasts), mortarBombs: mine(world.mortarBombs), booms: mine(world.booms), mushroomThrows: world.mushroomThrows.filter((m) => (m.p.realm || world.level) === course), laserShots: mine(world.laserShots), nukes: mine(world.nukes), nukeBooms: mine(world.nukeBooms), towerShots: mine(world.towerShots), grenades: mine(world.grenades), gasClouds: mine(world.gasClouds), trucks: mine(world.trucks), airstrikes: mine(world.airstrikes) });
       if (p.realm) Object.assign(view, { inForest: true, monsoon: null, bullets: [], thrownGuns: [], missiles: [], bears: [], jaguars: [], decoys: [], arrows: [], vultures: [], sticks: [], burns: [] });
       for (const k of ["drones", "bolts", "hands", "roots", "monkeys", "warps", "grapples", "vines", "thrownSnowballs", "hawks"]) view[k] = mine(world[k] || []); // (powers: on whichever course they were used)
       drawView(view, p, world.players.filter((q) => q !== p && q.realm === p.realm && !q.dream), camX); // (everyone else on this course shows as a ghost)
@@ -214,6 +214,7 @@ const Renderer = (() => {
     drawCampHelis(world, camX, world.time); // (its wreck; the helicopter at the camp's end; and bringing people back)
     drawCrates(world.level, player, camX); // (the camp's crates: the shared ones as this runner sees them)
     drawMines(world.level, player, camX, world.time); // (the camp's landmines, as this runner sees them)
+    drawTripwires(world.level, player, camX, world.time);
     drawCovers(world.level, camX);
     drawTowers(world.level, camX, world.time, true); // (the camp's towers on the course: you run between their legs)
     drawTrucks(world, camX, world.time);
@@ -259,6 +260,7 @@ const Renderer = (() => {
     drawLeaveFront(world.level, camX, world.time); // (its roots' spikes, its flying leaves and seeds, whoever it's grabbed)
     if (world.level === Game.world.level) drawJets(Game.world, camX, world.time); // (coming back from the camp: the jet, its bombs, the parachute)
     drawGas(world, camX, world.time); // (the camp's tear gas, over the runners)
+    drawAirstrikes(world, camX, world.time); // (a tripwire's flare, the jet and its missiles)
     drawBullets(world, camX, world.time); // (the camp's guns: bullets and thrown guns, on the main course)
     drawNukes(world, camX, world.time); // (the camp's red button: nukes falling onto their red target, mushroom clouds)
     drawStones(world.level, camX);
@@ -991,6 +993,41 @@ const Renderer = (() => {
     if (!s || !s.spot) return;
     const r = s.state === "hold" ? (Math.floor(Game.world.time * 16) % 2 ? 6 : 5) : s.state === "glint" ? 1 + Math.round(s.aim * 4) : Math.floor(Game.world.time * 0.7) % 3 === 0 ? 1 : 0;
     if (r > 0) drawGlint(Math.round(s.spot.sx), s.spot.y, r);
+  }
+
+  // The camp's tripwires: two short stakes and a thin wire between them, low, a glint running along it now and then; snapped
+  // (for whoever tripped it): its two ends hanging off the stakes
+  function drawTripwires(level, viewer, camX, time) {
+    const W = TRIPWIRE;
+    for (const w of level.wires || []) {
+      const x = Math.round(w.x - camX), gy = w.gy, y = gy - W.height;
+      if (x < -20 || x > VIEW_W + 4) continue;
+      for (const sx of [x, x + W.width]) { P("#2a2418", sx - 1, y - 2, 2, W.height + 2); P("#6a5a3a", sx - 1, y - 2, 1, 1); }
+      if (viewer.wireCut.has(w.id)) { P("#9a9e98", x + 1, y, 3, 1); P("#9a9e98", x + 4, y + 1, 1, 2); P("#9a9e98", x + W.width - 3, y, 3, 1); P("#9a9e98", x + W.width - 4, y + 1, 1, 2); continue; }
+      P("#b8bcb4", x, y, W.width, 1);
+      const g = (time * 1.3 + w.id * 0.37) % 2.2; if (g < 0.5) P("#ffffff", x + Math.round(g / 0.5 * W.width), y, 2, 1); // (a glint running along it)
+    }
+  }
+  // The flare shooting up (red, a smoke trail), then the jet streaking over, missiles dropping, each with its blinking red mark
+  function drawAirstrikes(world, camX, time) {
+    const W = TRIPWIRE;
+    for (const a of world.airstrikes || []) {
+      const u = Math.min(1, a.t / 0.8), fx = a.x - camX + u * 30, fy = a.gy - 6 - (1 - (1 - u) * (1 - u)) * (a.gy - 20);
+      if (a.t < 3) {
+        for (let k = 1; k < 12; k++) { const v = Math.max(0, u - k * 0.03); P("#c8c4bc", a.x - camX + v * 30, a.gy - 6 - (1 - (1 - v) * (1 - v)) * (a.gy - 20) + 2, 2, 2, 0.5 - k * 0.04); }
+        const lit = a.t < 2.6 ? 1 : (3 - a.t) / 0.4;
+        P("#ffd0c0", fx - 1, fy - 1, 3, 3, lit); P("#ff3a2a", fx, fy, 1, 1, lit); drawGlowAt("red", 2, fx, fy, 0.8 * lit);
+      }
+      for (const m of a.missiles) {
+        const mx = m.x - camX;
+        if (m.state === "fall" && m.gy !== null) {
+          const k = m.t / W.fall, my = W.y + 6 + (m.gy - W.y - 6) * k * k;
+          if (Math.floor(time * 10) % 2) { P("#ff2a2a", mx - 3, m.gy - 1, 7, 1); P("#ff2a2a", mx, m.gy - 3, 1, 3); }
+          P("#2a2c30", mx - 1, my - 5, 3, 6); P("#e8c030", mx - 1, my - 2, 3, 1); P("#ff9a3a", mx, my - 8, 1, 3, 0.8);
+        }
+      }
+      if (a.plane) { const px = a.plane.x - camX; if (px > -80 && px < VIEW_W + 80) { b.drawImage(sprites.jet.fly, Math.round(px - 34), W.y - 11); for (let k = 1; k < 24; k++) P("#e8ece6", px - 34 - k * 4, W.y + 1, 4, 1, 0.5 - k * 0.02); } }
+    }
   }
 
   // The camp's landmines: a small olive disc half-sunk in the dirt, a red light blinking on top (armed: lit, flashing fast);
