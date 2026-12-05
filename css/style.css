@@ -735,3 +735,6 @@ kbd {
   border-color: #5ac86a;
   color: #8ae89a;
 }
+
+/* (v8.39: the world records box stays hidden while it's switched off: `.presets` sets display: flex, which beat the hidden attribute) */
+#world-box[hidden] { display: none; }
