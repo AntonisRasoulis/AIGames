@@ -18,7 +18,7 @@ costs ground to the fire. 1 Player: one big view, race the fire for distance (be
 - Repo: `AntonisRasoulis/AIGames` (renamed from VibeCodingPractice; the local folder may still have the old name). Development branch: `claude/nice-meitner-muga6l`
   (a fresh chat may be given a different branch: use the one you're told).
 - Published as a claude.ai Artifact (a single bundled HTML file):
-  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 207 at the time of writing). Always
+  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 208 at the time of writing). Always
   republish to this same URL (pass it as `url`); never create a new artifact for the game.
 
 ## Style
@@ -116,7 +116,8 @@ Scripts load in this order (all globals, no modules), each with a `?v=` cache-bu
   monsoon in their biomes). **Light blue** is used with S / Down (wind dash, lightning, mystic hand,
   rescue drone; firehawk, snowball, monkey in their biomes). **Purple** catch-up orbs appear only for
   whoever has fallen off the leader's screen (alone: when the fire is on your screen), out of sight of
-  both, just one per player per race (`catchupGiven`; only its owner can take it, and since v8.35 only its owner sees it): portal gun, grapple (2 players only), vine. **The portal gun** (v7.62, owner:
+  both, just one per player per race (`catchupGiven`; v8.36, owner: anyone can take it, whoever it came for; every orb is grabbed a little further round it, `ORB_REACH`,
+  since a jump's top could sail just over one): portal gun, grapple (2 players only), vine. **The portal gun** (v7.62, owner:
   the grapple's opposite): takes you halfway to the leader (safe ground, never past them; you're the leader: you keep it);
   alone, the next biome (biomes off, 3 obstacles). (v7.32-7.61 it went to the next biome, never past the leader.)
 - **The enchanted forest** (a hidden biome, never in the normal rotation): reached by falling asleep

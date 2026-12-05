@@ -1,7 +1,7 @@
 // The game's version, shown left of the logo. The first number goes up for big updates (a new biome, a new
 // secret world...), the second for smaller additions and fixes (back to 0 with each big update): 6.16 means
 // the 6th big update (the enchanted forest), 16 small ones since. (7: the arcane ruins.)
-const GAME_VERSION = "8.35";
+const GAME_VERSION = "8.36";
 
 // Tunable numbers for the game. Change these to adjust how it feels.
 // Distances are in game pixels; one tile is 8 pixels (about "1 meter").
@@ -250,6 +250,14 @@ const SNOWBALL = {
 const ORBS = {
   gap: 30,
   weight: { prairie: 11, snow: 17, desert: 13, jungle: 16, forest: 12, ruins: 12, camp: 12 },
+};
+
+// How far round an orb you can grab it (v8.36): orbs float 24-32 px up and a jump lifts your feet 39, so a jump whose top was
+// right over one went just over it. This reaches up past a full jump's top
+const ORB_REACH = {
+  up: 12,             // pixels above the orb
+  down: 2,            // ...below it
+  side: 2,            // ...and either side
 };
 
 // Purple catch-up orbs: they appear for a runner who has fallen off the leader's screen (alone: when

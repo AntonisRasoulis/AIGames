@@ -366,8 +366,9 @@ const Game = (() => {
       for (const p of world.players) {
         const other = rivalOf(p); // (a swap orb swaps you with the leader, or second place if you're the leader)
         if (p.dead || p.held || p.caught || (orb.kind === "swap" && (!other || other.dead || other.caught))) continue;
-        if (orb.purple && orb.forWhom && orb.forWhom !== p) continue; // (a catch-up orb is only for the one it came for)
-        if (overlaps(p.x, p.y, HITBOX_W, HITBOX_H, orb.x, orb.y, orb.w, orb.h)) {
+        // (v8.36: a little bigger to grab than it looks, mostly upward: a jump whose top was right over an orb used to sail just
+        // over it, looking as if you'd gone through it. `ORB_REACH`)
+        if (overlaps(p.x, p.y, HITBOX_W, HITBOX_H, orb.x - ORB_REACH.side, orb.y - ORB_REACH.up, orb.w + ORB_REACH.side * 2, orb.h + ORB_REACH.up + ORB_REACH.down)) {
           orb.used = true;
           if (orb.kind === "zap" || orb.kind === "hand" || orb.kind === "wind" || orb.kind === "drone" || orb.kind === "firehawk" || orb.kind === "snowball" || orb.kind === "monkey" || orb.kind === "mushroom" || orb.kind === "laser") {
             p.sparkle({ zap: "#bff4ff", hand: "#c9a3ff", wind: "#ffffff", drone: "#4fc0ff", firehawk: "#ff7a1a", snowball: "#e8f8ff", monkey: "#c8946a", mushroom: "#ff6a7a", laser: "#7af0d8" }[orb.kind]);
