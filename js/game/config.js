@@ -1,7 +1,7 @@
 // The game's version, shown left of the logo. The first number goes up for big updates (a new biome, a new
 // secret world...), the second for smaller additions and fixes (back to 0 with each big update): 6.16 means
 // the 6th big update (the enchanted forest), 16 small ones since. (7: the arcane ruins.)
-const GAME_VERSION = "8.41";
+const GAME_VERSION = "8.42";
 
 // Tunable numbers for the game. Change these to adjust how it feels.
 // Distances are in game pixels; one tile is 8 pixels (about "1 meter").
@@ -718,7 +718,7 @@ const TOWERS = {
 // marking where it'll land first (jump or stop). Each runner trips their own (like the mines); the missiles hit anyone there
 const TRIPWIRE = {
   every: 20,           // at least this many tiles between wires...
-  chance: 0.08,        // ...and a wire on this many of the spots that fit
+  chance: 0.021,       // ...and a wire on this many of the spots that fit (v8.42: was 0.08 before the camp went flat: more spots fit now)
   width: 16,           // the wire's length between its stakes (pixels)
   height: 5,           // ...and how high it is: run into it and it trips you, a jump clears it
   flare: 1.1,          // seconds from the snap until the jet arrives
@@ -736,7 +736,7 @@ const TRIPWIRE = {
 // through the air, and the landing kills you. Each runner faces every mine for themselves (like the bear traps)
 const MINES = {
   every: 12,           // at least this many tiles between mines...
-  chance: 0.12,        // ...and a mine on this many of the spots that fit (about 7 in a camp)
+  chance: 0.032,       // ...and a mine on this many of the spots that fit (about 7 in a camp; v8.42: was 0.12 before the camp went flat)
   fuse: 0.3,           // seconds from the click to the blast
   blast: 36,           // the blast catches you this close to it (pixels from its middle, sideways)...
   high: 14,            // ...with your feet this low over the ground (a jump clears it)

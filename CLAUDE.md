@@ -18,7 +18,7 @@ costs ground to the fire. 1 Player: one big view, race the fire for distance (be
 - Repo: `AntonisRasoulis/AIGames` (renamed from VibeCodingPractice; the local folder may still have the old name). Development branch: `claude/nice-meitner-muga6l`
   (a fresh chat may be given a different branch: use the one you're told).
 - Published as a claude.ai Artifact (a single bundled HTML file):
-  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 213 at the time of writing). Always
+  **https://claude.ai/artifact/Uh5CKSPymdWERadhojnY7P** (Version 214 at the time of writing). Always
   republish to this same URL (pass it as `url`); never create a new artifact for the game.
 
 ## Style
@@ -235,7 +235,7 @@ Scripts load in this order (all globals, no modules), each with a `?v=` cache-bu
   shadows) so nothing floats over the course's gaps; faint far-off sounds (`campAmbience`). Just for show.
   v8.27: raised a tile (`CAMP_CHAOS.ground` 88, `TOWERS.backBase` 88) so the action shows above the course.
   v8.28: one more building in it, the command headquarters (in `drawChaosSlot`).
-  v8.29: no maces or saws in the camp (dropped from its section weights in `addSection`); v8.41: no spike shooters either.
+  v8.29: no maces or saws in the camp (dropped from its section weights in `addSection`); v8.41: no spike shooters either; v8.42: no steps or pits (flat all the way; mine and tripwire chances cut to keep their numbers).
   v8.37: one searchlight per camp (`level.lightAt`, `TOWERS.light.once`), sweeping both sides, 0.5 s to spot you (in the air too),
   the truck faster (`TOWERS.truck.from` / `speed`). The camp's gift (owner): the guns you carry out (the M16 / pistol).
   v8.38 (owner, emphatic): snipers live ONLY in watchtowers in the busy background layer (`BG_SNIPER`, `chaosWatchtower`,

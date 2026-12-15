@@ -1068,7 +1068,7 @@ class Level {
       if (this.col <= 40) for (const k of ["bouncy", "lobber", "aliveTree"]) delete weights[k];
     }
 
-    if (this.biome === "camp") { delete weights.mace; delete weights.saw; delete weights.shooter; } // (v8.29, owner: no maces or saws in the camp; v8.41: no spike shooters either)
+    if (this.biome === "camp") for (const k of ["mace", "saw", "shooter", "step", "gap", "floating", "moving", "falling", "portal"]) { weights.flat += weights[k] || 0; delete weights[k]; } // (owner: no maces or saws in the camp, v8.29; no spike shooters, v8.41; v8.42: no steps or pits either, so flat ground all the way: the platform sections and the portal's low road all cross pits; their share goes to plain ground so the barbed wire is no thicker)
     if (this.easy) for (const k of EASY.noSections) delete weights[k]; // (Easy: none of the special dangers)
     let type = this.pickWeighted(weights);
     // Snow: make sure this biome gets its thin ice before it ends
